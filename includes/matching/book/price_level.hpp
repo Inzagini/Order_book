@@ -36,6 +36,7 @@ namespace matching {
  };
 
  inline void PriceLevel::push_back(Order* order) noexcept{
+   if (!order) return;
    order->prev = tail_;
    order->next = nullptr;
 
@@ -48,11 +49,12 @@ namespace matching {
  }
 
  inline void PriceLevel::remove(Order* order) noexcept{
+   if (!order) return;
    if (order->prev) order->prev->next = order->next;
    else head_ = order->next;
 
    if (order->next) order->next->prev = order->prev;
-   else tail_ = order->next;
+   else tail_ = order->prev;
 
    order->prev = nullptr;
    order->next = nullptr;
