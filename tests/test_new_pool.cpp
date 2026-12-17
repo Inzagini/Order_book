@@ -121,4 +121,46 @@ TEST(OrderPoolTest, CapacityReportsRequestedSize) {
   EXPECT_EQ(pool.avaiable(), std::size_t{16});
 }
 
+TEST(OrderPoolTest, DoubleDealocateIsNoop) {
+  matching::OrderPool pool(2);
+  matching::Order *order = pool.allocate();
+
+  pool.dealocate(order);
+  pool.dealocate(order);
+
+  EXPECT_EQ(pool.avaiable(), std::size_t{2});
+  EXPECT_EQ(pool.inUse(), std::size_t{0});
+
+  matching::Order *first = pool.allocate();
+  matching::Order *second = pool.allocate();
+
+  EXPECT_NE(first, nullptr);
+  EXPECT_NE(second, nullptr);
+  EXPECT_NE(first, second);
+}
+
+TEST(OrderPoolTest, DealocateForeignPointerIsNoop) {
+  matching::OrderPool pool(2);
+  matching::Order foreign{};
+  matching::Order *order = pool.allocate();
+
+  pool.dealocate(&foreign);
+
+  EXPECT_EQ(pool.avaiable(), std::size_t{1});
+  EXPECT_EQ(pool.inUse(), std::size_t{1});
+
+  pool.dealocate(order);
+
+  EXPECT_EQ(pool.avaiable(), std::size_t{2});
+  EXPECT_EQ(pool.inUse(), std::size_t{0});
+
+  matching::Order *first = pool.allocate();
+  matching::Order *second = pool.allocate();
+
+  EXPECT_NE(first, nullptr);
+  EXPECT_NE(second, nullptr);
+  EXPECT_NE(first, &foreign);
+  EXPECT_NE(second, &foreign);
+}
+
 } // namespace
