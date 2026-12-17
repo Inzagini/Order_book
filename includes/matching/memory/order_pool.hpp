@@ -40,7 +40,8 @@ public:
   }
 
   std::size_t capacity() { return capacity_; };
-  std::size_t avaiable() { return capacity_ - free_list_.size(); };
+  std::size_t avaiable() { return free_list_.size(); };
+  std::size_t inUse() {return capacity_ - free_list_.size();};
 
 private:
   std::unique_ptr<Order[]> storage_;
