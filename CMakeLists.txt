@@ -28,3 +28,4 @@ function(add_order_book_test TARGET_NAME SOURCE)
 endfunction()
 
 add_order_book_test(NewPool tests/test_new_pool.cpp)
+add_order_book_test(PriceLevel tests/test_price_level.cpp)
