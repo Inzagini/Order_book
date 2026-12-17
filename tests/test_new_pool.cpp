@@ -76,4 +76,49 @@ TEST(OrderPoolTest, ChurnKeepsPoolDrained) {
   EXPECT_EQ(pool.avaiable(), std::size_t{100});
 }
 
+TEST(OrderPoolTest, ConsecutiveAllocationsReturnDistinctSlots) {
+  matching::OrderPool pool(3);
+
+  matching::Order *first = pool.allocate();
+  matching::Order *second = pool.allocate();
+  matching::Order *third = pool.allocate();
+
+  EXPECT_NE(first, nullptr);
+  EXPECT_NE(second, nullptr);
+  EXPECT_NE(third, nullptr);
+  EXPECT_NE(first, second);
+  EXPECT_NE(first, third);
+  EXPECT_NE(second, third);
+}
+
+TEST(OrderPoolTest, ReusedSlotIsValueInitialized) {
+  matching::OrderPool pool(1);
+
+  matching::Order *order = pool.allocate();
+  order->quantity = 99;
+  order->id = 42;
+  pool.dealocate(order);
+
+  matching::Order *reused = pool.allocate();
+
+  ASSERT_EQ(reused, order);
+  EXPECT_EQ(reused->quantity, 0u);
+  EXPECT_EQ(reused->id, 0u);
+}
+
+TEST(OrderPoolTest, ZeroCapacityPoolNeverAllocates) {
+  matching::OrderPool pool(0);
+
+  EXPECT_EQ(pool.capacity(), std::size_t{0});
+  EXPECT_EQ(pool.avaiable(), std::size_t{0});
+  EXPECT_EQ(pool.allocate(), nullptr);
+}
+
+TEST(OrderPoolTest, CapacityReportsRequestedSize) {
+  matching::OrderPool pool(16);
+
+  EXPECT_EQ(pool.capacity(), std::size_t{16});
+  EXPECT_EQ(pool.avaiable(), std::size_t{16});
+}
+
 } // namespace
