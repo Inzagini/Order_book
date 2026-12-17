@@ -7,13 +7,13 @@ enum OrderType { BID, ASK };
 
 struct Order {
 
-  Id id;
-  Quantity quantity;
-  Quantity filed;
-  Price price;
-  Side side;
-  OrderType orderType;
-  TimeStamp timeStamp;
+  Id id{};
+  Quantity quantity{};
+  Quantity filed{};
+  Price price{};
+  Side side{Side::BUY};
+  OrderType orderType{OrderType::BID};
+  TimeStamp timeStamp{};
 };
 
 } // namespace matching
