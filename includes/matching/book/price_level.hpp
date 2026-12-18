@@ -2,6 +2,7 @@
 
 #include "matching/core/order.hpp"
 #include "matching/core/types.hpp"
+#include <cassert>
 #include <cstddef>
 namespace matching {
 
@@ -9,6 +10,7 @@ namespace matching {
 
    public:
      PriceLevel() = default;
+     ~PriceLevel() = default;
      explicit PriceLevel(Price price) : price_(price){}
 
      PriceLevel(const PriceLevel &) = delete;
@@ -19,13 +21,14 @@ namespace matching {
      void push_back(Order* order) noexcept;
      Order* pop_front();
      void remove(Order* order) noexcept;
+     bool record_fill(Order* order, Quantity quantity) noexcept;
 
-     bool empty() {return head_ == nullptr;}
-     Price price() {return price_;}
-     Quantity quantity() {return total_quantity_;}
-     std::size_t size() {return size_;}
-     Order* head() {return head_;}
-     Order* tail() {return tail_;}
+     bool empty() const noexcept {return head_ == nullptr;}
+     Price price() const noexcept {return price_;}
+     Quantity quantity() const noexcept {return total_quantity_;}
+     std::size_t size() const noexcept {return size_;}
+     Order* head() const noexcept {return head_;}
+     Order* tail() const noexcept {return tail_;}
 
    private:
      Price  price_ = 0;
@@ -68,5 +71,17 @@ namespace matching {
 
    if (front) remove(front);
    return front;
+ }
+
+ inline bool PriceLevel::record_fill(Order* order, Quantity quantity) noexcept{
+   assert(quantity <= order->quantity - order->filled);
+   order->filled += quantity;
+   total_quantity_ -= quantity;
+
+   if (order->quantity == order->filled){
+     remove(order);
+     return true;
+   }
+   return false;
  }
 }

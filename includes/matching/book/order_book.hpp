@@ -1,0 +1,40 @@
+#pragma once
+
+#include "matching/book/price_level.hpp"
+#include "matching/event/trade.hpp"
+#include "matching/memory/order_pool.hpp"
+#include <functional>
+#include <map>
+#include <optional>
+namespace matching {
+
+struct MatchingResult {
+  std::vector<Trade> trade;
+};
+
+class OrderBook{
+
+  public:
+    explicit OrderBook(std::size_t capacity);
+
+    //match again opposite side, then create an limit order
+    MatchingResult add_limit(Id id, Price price, Quantity qty, Side side);
+
+    //helper function for testing
+    std::optional<Price> best_bid() const noexcept;
+    std::optional<Price> best_ask() const noexcept;
+    bool is_crossed() const noexcept;
+    std::size_t resting_count() const noexcept;
+
+  private:
+    std::map<Price, PriceLevel, std::greater<Price>> bids_;
+    std::map<Price, PriceLevel> asks_;
+    OrderPool pool_;
+
+    void match_ask(Order& agressor, MatchingResult& result);
+    void match_bid(Order& agressor, MatchingResult& result);
+
+    //unfilled agressor go to rest
+    void rest_order(const Order& agressor);
+};
+}

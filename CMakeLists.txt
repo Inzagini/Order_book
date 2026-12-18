@@ -14,9 +14,8 @@ add_compile_options(-Wall -Werror -Wextra)
 
 enable_testing()
 
-# header-only library
-add_library(order_book INTERFACE)
-target_include_directories(order_book INTERFACE ${PROJECT_SOURCE_DIR}/includes)
+add_library(order_book STATIC srcs/book/order_book.cpp)
+target_include_directories(order_book PUBLIC ${PROJECT_SOURCE_DIR}/includes)
 
 function(add_order_book_test TARGET_NAME SOURCE)
     add_executable(${TARGET_NAME} ${SOURCE})
@@ -29,3 +28,4 @@ endfunction()
 
 add_order_book_test(NewPool tests/test_new_pool.cpp)
 add_order_book_test(PriceLevel tests/test_price_level.cpp)
+add_order_book_test(OrderBook tests/test_order_book.cpp)

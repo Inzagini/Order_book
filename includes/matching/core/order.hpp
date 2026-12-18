@@ -12,8 +12,8 @@ struct Order {
   Quantity  filled{};
   Price     price{};
   Side      side{Side::BUY};
-  OrderType orderType{OrderType::BID};
-  TimeStamp timeStamp{};
+  OrderType order_ype{OrderType::BID};
+  TimeStamp time_tamp{};
   Order*    prev = nullptr;
   Order*    next = nullptr;
 };
