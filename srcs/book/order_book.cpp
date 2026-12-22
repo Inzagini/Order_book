@@ -3,6 +3,7 @@
 #include "matching/core/types.hpp"
 #include "matching/event/trade.hpp"
 #include <algorithm>
+#include <iostream>
 #include <optional>
 
 namespace matching {
@@ -18,7 +19,10 @@ namespace matching {
     agressor.price = price;
     agressor.side = side;
 
-    side == Side::BUY ?  match_ask(agressor, result) : match_bid(agressor, result);
+    if (side == Side::BUY)
+      match_ask(agressor, result);
+    else
+      match_bid(agressor, result);
 
     if (agressor.filled < agressor.quantity) rest_order(agressor);
 
@@ -33,25 +37,28 @@ namespace matching {
       if (agressor.price < best_ask) break;
 
       PriceLevel& level = level_it->second;
-      Order* resting_order = level.head();
+      Order* rest_order = level.head();
 
       const Quantity agressor_remain = agressor.quantity - agressor.filled;
-      const Quantity resting_remain = resting_order->quantity - resting_order->filled;
-      const Quantity trade_qty = std::min(resting_remain, agressor_remain);
+      const Quantity rest_remain = rest_order->quantity - rest_order->filled;
+      const Quantity trade_qty = std::min(rest_remain, agressor_remain);
 
       result.trade.push_back({
         Trade{
           .price = best_ask,
           .quantity = trade_qty,
           .buyer_id = agressor.id,
-          .seller_id = resting_order->id
+          .seller_id = rest_order->id
         }
       });
 
       agressor.filled += trade_qty;
 
-      const bool rest_fully_filled = level.record_fill(resting_order, trade_qty);
-      if (rest_fully_filled) pool_.dealocate(resting_order);
+      const bool rest_fully_filled = level.record_fill(rest_order, trade_qty);
+      if (rest_fully_filled){
+        id_index_.erase(rest_order->id);
+        pool_.dealocate(rest_order);
+      }
 
       if (level.empty()) asks_.erase(level_it);
     }
