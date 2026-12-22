@@ -165,4 +165,43 @@ namespace {
     ASSERT_FALSE(book.cancle(1));
   }
 
+  TEST(OrderBookModifyTest, PriceChangeMovesOrderToNewLevelAtBack) {
+    matching::OrderBook book(64);
+    book.add_limit(1, 100, 5, matching::Side::SELL);
+    book.add_limit(2, 100, 5, matching::Side::SELL);
+
+    ASSERT_TRUE(book.modify(1, 99, 5));
+    ASSERT_EQ(book.best_ask(), 99);
+
+  }
+
+  TEST(OrderBookModifyTest, QuantityChangeLosesTimePriority) {
+    matching::OrderBook book(64);
+    book.add_limit(1, 100, 5, matching::Side::SELL);
+    book.add_limit(2, 100, 5, matching::Side::SELL);
+
+    ASSERT_TRUE(book.modify(1, 100, 3));
+
+    auto r = book.add_limit(9, 100, 5, matching::Side::BUY);
+
+    ASSERT_EQ(r.trade.size(), 1);
+    ASSERT_EQ(r.trade[0].seller_id, 2);
+  }
+
+  TEST(OrderBookModifyTest, AggressivePriceCanTradeImmediately) {
+    matching::OrderBook book(64);
+    book.add_limit(1, 99, 5, matching::Side::BUY);
+    book.add_limit(2, 101, 5, matching::Side::SELL);
+
+    // Modify bid to 101, crossing the ask.
+    ASSERT_TRUE(book.modify(1, 101, 5));
+
+    ASSERT_EQ(book.resting_count(), 0);
+  }
+
+  TEST(OrderBookModifyTest, UnknownIdReturnsFalse) {
+    matching::OrderBook book(64);
+
+    ASSERT_FALSE(book.modify(999, 100, 5));
+  }
 }
