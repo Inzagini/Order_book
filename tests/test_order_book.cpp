@@ -1,6 +1,7 @@
 #include "matching/book/order_book.hpp"
 #include "matching/core/order.hpp"
 #include <gtest/gtest.h>
+#include <optional>
 
 namespace {
 
@@ -110,7 +111,7 @@ namespace {
     ASSERT_EQ(book.resting_count() , 1);
   }
 
-  TEST(OrderBookTest, CancleHeadOfLevel){
+  TEST(OrderBookCancleTest, CancleHeadOfLevel){
     matching::OrderBook book(64);
     book.add_limit(1, 100, 5, matching::Side::SELL);
     book.add_limit(2, 100, 5, matching::Side::SELL);
@@ -123,7 +124,7 @@ namespace {
     ASSERT_EQ(r.trade[0].seller_id , 2);
   }
 
-  TEST(OrderBookTest, CancleMidOfLevel){
+  TEST(OrderBookCancleTest, CancleMidOfLevel){
     matching::OrderBook book(64);
     book.add_limit(1, 100, 5, matching::Side::SELL);
     book.add_limit(2, 100, 5, matching::Side::SELL);
@@ -137,28 +138,28 @@ namespace {
     ASSERT_EQ(r.trade[1].seller_id, 3);
   }
 
-  TEST(OrderBookTest, CancleSoleSellOrder){
+  TEST(OrderBookCancleTest, CancleSoleSellOrder){
     matching::OrderBook book(64);
     book.add_limit(1, 100, 5, matching::Side::SELL);
     ASSERT_TRUE(book.cancle(1));
-    ASSERT_EQ(book.best_bid(), nullptr);
+    ASSERT_EQ(book.best_bid(), std::nullopt);
     ASSERT_EQ(book.resting_count(), 0);
   }
 
-  TEST(OrderBookTest, CancleSoleBUYOrder){
+  TEST(OrderBookCancleTest, CancleSoleBUYOrder){
     matching::OrderBook book(64);
     book.add_limit(1, 100, 5, matching::Side::BUY);
     ASSERT_TRUE(book.cancle(1));
-    ASSERT_EQ(book.best_ask(), nullptr);
+    ASSERT_EQ(book.best_ask(), std::nullopt);
     ASSERT_EQ(book.resting_count(), 0);
   }
 
-  TEST(OrderBookTest, CancleNonexistOrder){
+  TEST(OrderBookCancleTest, CancleNonexistOrder){
     matching::OrderBook book(64);
     ASSERT_FALSE(book.cancle(999));
   }
 
-  TEST(OrderBookTest, CancleAlreadyFilledOrder){
+  TEST(OrderBookCancleTest, CancleAlreadyFilledOrder){
     matching::OrderBook book(64);
     book.add_limit(1, 100, 5, matching::Side::SELL);
     book.add_limit(2, 100, 5, matching::Side::BUY);
