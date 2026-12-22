@@ -82,7 +82,10 @@ namespace matching {
       agressor.filled += trade_qty;
 
       const bool rest_fully_filled = level.record_fill(rest_order, trade_qty);
-      if (rest_fully_filled) pool_.dealocate(rest_order);
+      if (rest_fully_filled){
+        id_index_.erase(rest_order->id);
+        pool_.dealocate(rest_order);
+      }
 
       if (level.empty()) bids_.erase(level_it);
     }
@@ -102,6 +105,8 @@ namespace matching {
       bids_.try_emplace(agressor.price, agressor.price).first->second.push_back(slot);
     else
       asks_.try_emplace(agressor.price, agressor.price).first->second.push_back(slot);
+
+    id_index_.emplace(agressor.id, slot);
   }
 
   std::optional<Price> OrderBook::best_ask() const noexcept{
@@ -125,5 +130,45 @@ namespace matching {
     for (const auto& [_, level] : asks_) total += level.size();
     for (const auto& [_, level] : bids_) total += level.size();
     return total;
+  }
+
+  bool OrderBook::cancle(Id order_id){
+    auto id_it = id_index_.find(order_id);
+    if (id_it == id_index_.end()) return false;
+
+    Order * order = id_it->second;
+    id_index_.erase(order->id);
+
+    if (order->side == Side::BUY){
+      auto level_it = bids_.find(order->price);
+      level_it->second.remove(order);
+      if (level_it->second.empty()) bids_.erase(level_it->first); //remove the price level when empty
+    }
+    else {
+      auto level_it = asks_.find(order->price);
+      level_it->second.remove(order);
+      if (level_it->second.empty()) asks_.erase(level_it->first);
+    }
+
+    pool_.dealocate(order);
+    return true;
+  }
+
+  //total lost priority when there is modification, maybe change when qty increase preseve origininal and add more to back of the queue
+  bool OrderBook::modify(Id order_id, Price new_price, Quantity new_qty){
+    auto id_it = id_index_.find(order_id);
+    if (id_it == id_index_.end()) return false;
+
+    Order *order = id_it->second;
+    Side side = order->side;
+
+    cancle(order->id);
+    add_limit(order->id, new_price,  new_qty, side);
+
+    return true;
+  }
+
+  std::size_t OrderBook::id_index_size() const noexcept{
+    return id_index_.size();
   }
 }

@@ -1,11 +1,13 @@
 #pragma once
 
 #include "matching/book/price_level.hpp"
+#include "matching/core/types.hpp"
 #include "matching/event/trade.hpp"
 #include "matching/memory/order_pool.hpp"
 #include <functional>
 #include <map>
 #include <optional>
+#include <unordered_map>
 namespace matching {
 
 struct MatchingResult {
@@ -19,16 +21,20 @@ class OrderBook{
 
     //match again opposite side, then create an limit order
     MatchingResult add_limit(Id id, Price price, Quantity qty, Side side);
+    bool cancle(Id order_id);
+    bool modify(Id order_id, Price new_price, Quantity new_qty);
 
     //helper function for testing
     std::optional<Price> best_bid() const noexcept;
     std::optional<Price> best_ask() const noexcept;
     bool is_crossed() const noexcept;
     std::size_t resting_count() const noexcept;
+    std::size_t id_index_size() const noexcept;
 
   private:
     std::map<Price, PriceLevel, std::greater<Price>> bids_;
     std::map<Price, PriceLevel> asks_;
+    std::unordered_map<Id, Order*> id_index_;
     OrderPool pool_;
 
     void match_ask(Order& agressor, MatchingResult& result);
