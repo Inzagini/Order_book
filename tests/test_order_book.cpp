@@ -165,7 +165,7 @@ TEST(OrderBookCancleTest, CancleNonexistOrder) {
     matching::OrderBook book(64);
     auto r = book.cancel(999);
     ASSERT_EQ(r.updates[0].order_status, matching::OrderStatus::REJECTED);
-    ASSERT_EQ(r.updates[0].reject_reason, matching::RejectReason::UNKNOW_ID);
+    ASSERT_EQ(r.updates[0].reject_reason, matching::RejectReason::UNKNOWN_ID);
 }
 
 TEST(OrderBookCancleTest, CancleAlreadyFilledOrder) {
@@ -217,6 +217,6 @@ TEST(OrderBookModifyTest, UnknownIdReturnsFalse) {
 
     auto r = book.modify(999, 100, 5);
     ASSERT_EQ(r.updates[0].order_status, matching::OrderStatus::REJECTED);
-    ASSERT_EQ(r.updates[0].reject_reason, matching::RejectReason::UNKNOW_ID);
+    ASSERT_EQ(r.updates[0].reject_reason, matching::RejectReason::UNKNOWN_ID);
 }
 } // namespace

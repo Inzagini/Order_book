@@ -45,6 +45,6 @@ private:
     void match_bid(Order& agressor, MatchingResult& result);
 
     // unfilled agressor go to rest
-    void rest_order(const Order& agressor);
+    void rest_order(const Order& agressor, Order* slot);
 };
 } // namespace matching

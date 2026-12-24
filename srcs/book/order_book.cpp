@@ -8,22 +8,30 @@ OrderBook::OrderBook(std::size_t capacity) : pool_(capacity) {}
 
 MatchingResult OrderBook::add_limit(Id id, Price price, Quantity qty, Side side) {
     MatchingResult result;
-    Order agressor;
-
-    agressor.id = id;
-    agressor.quantity = qty;
-    agressor.price = price;
-    agressor.side = side;
+    Order agressor{id, qty, 0, price, side};
 
     if (side == Side::BUY) match_ask(agressor, result);
     else match_bid(agressor, result);
 
-    if (agressor.filled < agressor.quantity) rest_order(agressor);
+    if (agressor.filled < agressor.quantity) {
+        Order* slot = pool_.allocate();
+        if (!slot) {
+            result.updates.push_back(OrderUpdate{.order_id = agressor.id,
+                                                 .order_status = OrderStatus::REJECTED,
+                                                 .reject_reason = RejectReason::POOL_EXHAUSTED,
+                                                 .price = agressor.price,
+                                                 .filled = agressor.filled,
+                                                 .remaining = agressor.quantity});
+            return result;
+        }
+        rest_order(agressor, slot);
+    }
 
     result.updates.push_back(OrderUpdate{
         .order_id = agressor.id,
-        .order_status = (agressor.quantity == agressor.filled) ? OrderStatus::FILLED
-                                                               : OrderStatus::PARTIALY_FILLED,
+        .order_status = (agressor.filled == 0)                   ? OrderStatus::NEW
+                        : (agressor.quantity == agressor.filled) ? OrderStatus::FILLED
+                                                                 : OrderStatus::PARTIALY_FILLED,
         .price = agressor.price,
         .filled = agressor.filled,
         .remaining = agressor.quantity - agressor.filled,
@@ -112,12 +120,7 @@ void OrderBook::match_bid(Order& agressor, MatchingResult& result) {
     }
 }
 
-void OrderBook::rest_order(const Order& agressor) {
-    Order* slot = pool_.allocate();
-
-    // TODO this will be handled later
-    if (!slot) return;
-
+void OrderBook::rest_order(const Order& agressor, Order* slot) {
     *slot = agressor;
     slot->next = nullptr;
     slot->prev = nullptr;
@@ -160,7 +163,7 @@ MatchingResult OrderBook::cancel(Id order_id) {
         result.updates.push_back(OrderUpdate{
             .order_id = order_id,
             .order_status = OrderStatus::REJECTED,
-            .reject_reason = RejectReason::UNKNOW_ID,
+            .reject_reason = RejectReason::UNKNOWN_ID,
         });
 
         return result;
@@ -200,7 +203,7 @@ MatchingResult OrderBook::modify(Id order_id, Price new_price, Quantity new_qty)
     if (id_it == id_index_.end()) {
         result.updates.push_back(OrderUpdate{.order_id = order_id,
                                              .order_status = OrderStatus::REJECTED,
-                                             .reject_reason = RejectReason::UNKNOW_ID});
+                                             .reject_reason = RejectReason::UNKNOWN_ID});
         return result;
     }
 

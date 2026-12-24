@@ -13,7 +13,7 @@ struct Trade {
     Id buyer_id{};
     Id seller_id{};
     Side trader_side{};
-    TimeStamp time_stamp{};
+    TimeStamp timestamp{};
 };
 
 struct OrderUpdate {
@@ -33,10 +33,10 @@ struct NewOrder {
     Price price{};
     Quantity quantity{};
     Side side{Side::BUY};
-    TimeStamp timestap;
+    TimeStamp timestamp;
 };
 
-struct CancleOrder {
+struct CancelOrder {
     Id id{};
     TimeStamp timestamp{};
 };
@@ -48,5 +48,5 @@ struct ModifyOrder {
     TimeStamp timestamp{};
 };
 
-using Command = std::variant<NewOrder, CancleOrder, ModifyOrder>;
+using Command = std::variant<NewOrder, CancelOrder, ModifyOrder>;
 } // namespace matching

@@ -5,7 +5,7 @@ namespace matching {
 enum Side { BUY, SELL };
 enum OrderType { BID, ASK };
 enum OrderStatus { NEW, PARTIALY_FILLED, FILLED, CANCELLED, REJECTED };
-enum RejectReason { NONE, POOL_EXHAUSTED, DUPLICATED_ID, UNKNOW_ID };
+enum RejectReason { NONE, POOL_EXHAUSTED, DUPLICATED_ID, UNKNOWN_ID };
 
 struct Order {
     Id id{};
